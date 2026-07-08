@@ -13,7 +13,7 @@ from modules.resistance import resistance_analysis
 from modules.visualization import create_visualizations
 from modules.early_warning import early_warning
 from modules.export import export_report
-from ai.chat import ask_ai
+
 
 # ===============================
 # PAGE CONFIG
