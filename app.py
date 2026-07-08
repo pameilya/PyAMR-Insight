@@ -13,6 +13,7 @@ from modules.resistance import resistance_analysis
 from modules.visualization import create_visualizations
 from modules.early_warning import early_warning
 from modules.export import export_report
+from ai.chat import ask_ai
 
 # ===============================
 # PAGE CONFIG
@@ -29,6 +30,10 @@ st.set_page_config(
 # ===============================
 
 with st.sidebar:
+
+    # ======================================
+    # LOGO
+    # ======================================
 
     st.title("🦠 PyAMR Insight")
 
@@ -53,6 +58,62 @@ PyAMR Insight membantu membuat:
 """
     )
 
+    # ======================================
+    # AI SETTINGS
+    # ======================================
+
+    st.markdown("---")
+
+    st.subheader("🤖 AI Settings")
+
+    provider = st.selectbox(
+        "Provider",
+        [
+            "OpenRouter"
+        ]
+    )
+
+    base_url = st.text_input(
+        "Base URL",
+        value="https://openrouter.ai/api/v1"
+    )
+
+    api_key = st.text_input(
+        "API Key",
+        type="password",
+        placeholder="sk-or-v1-xxxxxxxxxxxxxxxx"
+    )
+
+    model = st.text_input(
+        "Model",
+        value="openai/gpt-4.1-mini"
+    )
+
+    if st.button(
+        "🔌 Test Connection",
+        use_container_width=True
+    ):
+
+        if api_key == "":
+
+            st.warning("Masukkan API Key terlebih dahulu.")
+
+        else:
+
+            try:
+
+                result = ask_ai(
+                    base_url,
+                    api_key,
+                    model,
+                    "Reply only with the word CONNECTED."
+                )
+
+                st.success("🟢 Connected Successfully")
+
+            except Exception as e:
+
+                st.error(f"❌ {e}")
 # ===============================
 # HEADER
 # ===============================
@@ -182,16 +243,61 @@ if uploaded_file is not None:
         progress.progress(100)
 
         report = export_report(
-            antibiogram_df,
-            top_resistant,
-            top_sensitive,
-            organism_summary,
-            warning_df
+    antibiogram_df,
+    top_resistant,
+    top_sensitive,
+    organism_summary,
+    warning_df
+)
+
+status.success(
+    "Analysis Completed Successfully"
+)
+
+# ======================================
+# AI INTERPRETATION
+# ======================================
+
+ai_result = None
+
+if api_key:
+
+    try:
+
+        prompt = f"""
+You are an antimicrobial resistance specialist.
+
+Interpret the following AMR analysis.
+
+Top Resistant:
+{top_resistant}
+
+Top Sensitive:
+{top_sensitive}
+
+Early Warning:
+{warning_df}
+
+Provide:
+
+1. Executive Summary
+2. Clinical Interpretation
+3. Recommendation
+4. Early Warning
+5. Conclusion
+"""
+
+        ai_result = ask_ai(
+            base_url,
+            api_key,
+            model,
+            prompt
         )
 
-        status.success(
-            "Analysis Completed Successfully"
-        )
+    except Exception as e:
+
+        ai_result = f"AI Error: {e}"
+
 	# =====================================================
         # SUMMARY
         # =====================================================
@@ -226,15 +332,16 @@ if uploaded_file is not None:
         # TABS
         # =====================================================
 
-        tab1, tab2, tab3, tab4, tab5 = st.tabs(
-            [
-                "🦠 Antibiogram",
-                "📈 Resistance",
-                "🚨 Early Warning",
-                "📊 Visualization",
-                "📥 Report"
-            ]
-        )
+        tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs(
+    [
+        "🦠 Antibiogram",
+        "📈 Resistance",
+        "🚨 Early Warning",
+        "📊 Visualization",
+        "📥 Report",
+        "🤖 AI Assistant"
+    ]
+)
 
         # =====================================================
         # TAB 1
@@ -319,7 +426,133 @@ if uploaded_file is not None:
                     file_name="AMR_Report.xlsx",
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     use_container_width=True
-                )
+                ) 
+		# =====================================================
+		# TAB 6
+		# =====================================================
+
+		with tab6:
+
+			st.subheader("🤖 AI Assistant")
+
+			if api_key == "":
+
+				st.info("Masukkan OpenRouter API Key pada Sidebar terlebih dahulu.")
+
+			else:
+
+			# =====================================
+			# AI INTERPRETATION
+			# =====================================
+
+			if st.button(
+				"🧠 Generate AI Interpretation",
+				use_container_width=True
+			):
+
+				with st.spinner("AI sedang menganalisis hasil..."):
+
+					try:
+
+						prompt = f"""
+		 You are an antimicrobial resistance specialist.
+
+		 Interpret the following AMR analysis.
+
+		 Top Resistant Antibiotics:
+
+		 {top_resistant}
+
+		 Top Sensitive Antibiotics:
+
+		 {top_sensitive}
+
+		  Early Warning:
+
+		  {warning_df}
+
+		  Please provide:
+
+		  1. Executive Summary
+
+		  2. Clinical Interpretation
+
+		  3. Stewardship Recommendation
+
+		  4. Early Warning
+
+		  5. Conclusion
+
+		  Return your answer in Markdown.
+		  """
+
+						ai_result = ask_ai(
+							base_url,
+							api_key,
+							model,
+							prompt
+						)
+
+						st.success("AI Analysis Completed")
+
+						st.markdown(ai_result)
+
+					except Exception as e:
+
+						st.error(e)
+
+			st.divider()
+
+			# =====================================
+			# AI CHAT
+			# =====================================
+
+			question = st.chat_input(
+				"Ask about uploaded dataset..."
+			)
+
+			if question:
+
+				with st.spinner("AI sedang menjawab..."):
+
+					try:
+
+						prompt = f"""
+		  Dataset Summary
+
+		  Top Resistant:
+
+		  {top_resistant}
+
+		  Top Sensitive:
+
+		  {top_sensitive}
+
+		  Early Warning:
+
+		  {warning_df}
+
+		  Question:
+
+		  {question}
+
+		  Answer based only on the uploaded dataset.
+		  """
+
+						answer = ask_ai(
+							base_url,
+							api_key,
+							model,
+							prompt
+							)
+
+						with st.chat_message("assistant"):
+
+							st.markdown(answer)
+
+					except Exception as e:
+
+						st.error(e)
 
 st.divider()
 
