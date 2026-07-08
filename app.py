@@ -410,7 +410,7 @@ Provide:
 
             st.pyplot(fig3)
 
-        # =====================================================
+		# =====================================================
         # TAB 5
         # =====================================================
 
@@ -420,139 +420,124 @@ Provide:
 
             with open(report, "rb") as file:
 
-                 st.download_button(
+                st.download_button(
                     label="📥 Download AMR Report",
                     data=file,
                     file_name="AMR_Report.xlsx",
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     use_container_width=True
-                ) 
-		# =====================================================
-		# TAB 6
-		# =====================================================
+                )
 
-		with tab6:
+        # =====================================================
+        # TAB 6
+        # =====================================================
 
-			st.subheader("🤖 AI Assistant")
+        with tab6:
 
-			if api_key == "":
+            st.subheader("🤖 AI Assistant")
 
-				st.info("Masukkan OpenRouter API Key pada Sidebar terlebih dahulu.")
+            if not api_key:
 
-			else:
+                st.info("Masukkan OpenRouter API Key pada Sidebar terlebih dahulu.")
 
-			# =====================================
-			# AI INTERPRETATION
-			# =====================================
+            else:
 
-			if st.button(
-				"🧠 Generate AI Interpretation",
-				use_container_width=True
-			):
+                if st.button(
+                    "🧠 Generate AI Interpretation",
+                    use_container_width=True
+                ):
 
-				with st.spinner("AI sedang menganalisis hasil..."):
+                    with st.spinner("AI sedang menganalisis..."):
 
-					try:
+                        try:
 
-						prompt = f"""
-		 You are an antimicrobial resistance specialist.
+                            prompt = f"""
+You are an antimicrobial resistance specialist.
 
-		 Interpret the following AMR analysis.
+Analyze the following AMR result.
 
-		 Top Resistant Antibiotics:
+Top Resistant Antibiotics:
+{top_resistant}
 
-		 {top_resistant}
+Top Sensitive Antibiotics:
+{top_sensitive}
 
-		 Top Sensitive Antibiotics:
+Early Warning:
+{warning_df}
 
-		 {top_sensitive}
+Please provide:
 
-		  Early Warning:
+1. Executive Summary
+2. Clinical Interpretation
+3. Stewardship Recommendation
+4. Early Warning
+5. Conclusion
 
-		  {warning_df}
+Return the answer in Markdown.
+"""
 
-		  Please provide:
+                            ai_result = ask_ai(
+                                base_url,
+                                api_key,
+                                model,
+                                prompt
+                            )
 
-		  1. Executive Summary
+                            st.success("✅ AI Interpretation Completed")
 
-		  2. Clinical Interpretation
+                            st.markdown(ai_result)
 
-		  3. Stewardship Recommendation
+                        except Exception as e:
 
-		  4. Early Warning
+                            st.error(e)
 
-		  5. Conclusion
+            st.divider()
 
-		  Return your answer in Markdown.
-		  """
+            st.subheader("💬 Ask PyAMR AI")
 
-						ai_result = ask_ai(
-							base_url,
-							api_key,
-							model,
-							prompt
-						)
+            question = st.chat_input(
+                "Ask about uploaded dataset..."
+            )
 
-						st.success("AI Analysis Completed")
+            if question:
 
-						st.markdown(ai_result)
+                with st.spinner("AI sedang menjawab..."):
 
-					except Exception as e:
+                    try:
 
-						st.error(e)
+                        prompt = f"""
+Dataset Summary
 
-			st.divider()
+Top Resistant Antibiotics:
+{top_resistant}
 
-			# =====================================
-			# AI CHAT
-			# =====================================
+Top Sensitive Antibiotics:
+{top_sensitive}
 
-			question = st.chat_input(
-				"Ask about uploaded dataset..."
-			)
+Early Warning:
+{warning_df}
 
-			if question:
+Question:
+{question}
 
-				with st.spinner("AI sedang menjawab..."):
+Answer only based on the uploaded dataset.
+"""
 
-					try:
+                        answer = ask_ai(
+                            base_url,
+                            api_key,
+                            model,
+                            prompt
+                        )
 
-						prompt = f"""
-		  Dataset Summary
+                        with st.chat_message("assistant"):
 
-		  Top Resistant:
+                            st.markdown(answer)
 
-		  {top_resistant}
+                    except Exception as e:
 
-		  Top Sensitive:
+                        st.error(e)
 
-		  {top_sensitive}
-
-		  Early Warning:
-
-		  {warning_df}
-
-		  Question:
-
-		  {question}
-
-		  Answer based only on the uploaded dataset.
-		  """
-
-						answer = ask_ai(
-							base_url,
-							api_key,
-							model,
-							prompt
-							)
-
-						with st.chat_message("assistant"):
-
-							st.markdown(answer)
-
-					except Exception as e:
-
-						st.error(e)
 
 st.divider()
 
