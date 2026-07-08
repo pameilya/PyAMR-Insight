@@ -234,7 +234,7 @@ if uploaded_file is not None:
             top_resistant
         )
 
-        # ======================================
+		# ======================================
         # STEP 8
         # ======================================
 
@@ -243,16 +243,16 @@ if uploaded_file is not None:
         progress.progress(100)
 
         report = export_report(
-    antibiogram_df,
-    top_resistant,
-    top_sensitive,
-    organism_summary,
-    warning_df
-)
+            antibiogram_df,
+            top_resistant,
+            top_sensitive,
+            organism_summary,
+            warning_df
+        )
 
-status.success(
-    "Analysis Completed Successfully"
-)
+        status.success(
+            "Analysis Completed Successfully"
+        )
 
 # ======================================
 # AI INTERPRETATION
